@@ -148,6 +148,7 @@ function toast(msg) {
   t.textContent = msg; t.style.display = "block";
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2200);
 }
+const initial = n => esc(String(n || "?").trim().charAt(0));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
 // ---------- العرض ----------
@@ -164,12 +165,12 @@ function itemRow(it, showDate = false) {
         اليوم ${it.day} من ${pkg.days}
         <span class="tag">${pkg.short}</span>
         ${it.special ? `<span class="tag special">${esc(it.label)}</span>` : ""}
-        ${late ? `<br><b style="color:var(--red)">⚠️ ${lateText(it.due)}</b>` : ""}
+        ${late ? `<div class="lateTxt">${ic("alert")} ${lateText(it.due)}</div>` : ""}
       </div>
     </div>
     <div class="actions">
-      <a class="btn wa" href="${waLink(it)}" target="_blank" rel="noopener" title="ابعت واتساب">💬</a>
-      <button class="ok ${it.done ? "on" : ""}" data-done="${it.client.id}" data-key="${it.key}" title="تمّت المتابعة">✓</button>
+      <a class="btn wa" href="${waLink(it)}" target="_blank" rel="noopener" title="ابعت واتساب">${ic("chat")}</a>
+      <button class="ok ${it.done ? "on" : ""}" data-done="${it.client.id}" data-key="${it.key}" title="تمّت المتابعة">${ic("check")}</button>
     </div>
   </div>`;
 }
@@ -182,9 +183,9 @@ function renderStats() {
   const late = items.filter(i => !i.done && i.due < now);
   const active = clients.filter(c => c.status !== "paused" && currentDay(c) <= PACKAGES[c.pkg].days).length;
   document.getElementById("stats").innerHTML = `
-    <div class="stat gold">النهارده<b>${todays.filter(i => i.done).length}/${todays.length}</b></div>
-    <div class="stat red">متأخرين<b>${late.length}</b></div>
-    <div class="stat">عملاء شغالين<b>${active}</b></div>`;
+    <div class="stat acc">${ic("today")}<b>${todays.filter(i => i.done).length}/${todays.length}</b>النهارده</div>
+    <div class="stat red">${ic("alert")}<b>${late.length}</b>متأخرين</div>
+    <div class="stat">${ic("users")}<b>${active}</b>عملاء شغالين</div>`;
 }
 
 function viewToday() {
@@ -194,14 +195,14 @@ function viewToday() {
   const overdue = items.filter(i => !i.done && i.due < todayS);
   const today = items.filter(i => i.due >= todayS && i.due < tomorrow);
   if (!clients.length) {
-    return `<div class="empty">لسه مفيش عملاء.<br><br><button class="primary" data-go="add">➕ سجّل أول عميل</button></div>`;
+    return `<div class="empty">${ic("users")}لسه مفيش عملاء.<br><br><button class="primary" data-go="add">${ic("userPlus")} سجّل أول عميل</button></div>`;
   }
   let html = "";
   if (overdue.length) {
-    html += `<h2>⚠️ متابعات فاتت من أيام قبل كده (${overdue.length})</h2>` + overdue.map(i => itemRow(i, true)).join("");
+    html += `<h2 class="warn">${ic("alert")} متابعات فاتت من أيام قبل كده (${overdue.length})</h2>` + overdue.map(i => itemRow(i, true)).join("");
   }
-  html += `<h2>📅 متابعات النهارده · ${fmtDate(now)}</h2>`;
-  html += today.length ? today.map(i => itemRow(i)).join("") : `<div class="empty">مفيش متابعات النهارده 🎉</div>`;
+  html += `<h2>${ic("today")} متابعات النهارده · ${fmtDate(now)}</h2>`;
+  html += today.length ? today.map(i => itemRow(i)).join("") : `<div class="empty">${ic("done")}مفيش متابعات النهارده</div>`;
   return html;
 }
 
@@ -209,8 +210,8 @@ function viewUpcoming() {
   const todayS = startOfDay(new Date());
   const from = addDays(todayS, 1), to = addDays(todayS, 8);
   const items = allItems().filter(i => i.due >= from && i.due < to);
-  if (!items.length) return `<div class="empty">مفيش متابعات في الـ 7 أيام الجايين.</div>`;
-  let html = `<h2>⏭️ الـ 7 أيام الجايين</h2>`, last = "";
+  if (!items.length) return `<div class="empty">${ic("upcoming")}مفيش متابعات في الـ 7 أيام الجايين.</div>`;
+  let html = `<h2>${ic("upcoming")} الـ 7 أيام الجايين</h2>`, last = "";
   for (const it of items) {
     const d = ymd(it.due);
     if (d !== last) { html += `<div class="daysep">${fmtDate(it.due)} · ${items.filter(x => ymd(x.due) === d).length} متابعة</div>`; last = d; }
@@ -224,8 +225,8 @@ function viewClients() {
   const list = clients
     .filter(c => !search || c.name.includes(search) || (c.phone || "").includes(search))
     .sort((a, b) => b.created - a.created);
-  let html = `<div class="toolbar"><input class="search" id="search" placeholder="🔍 دوّر باسم أو رقم" value="${esc(search)}"></div>`;
-  if (!list.length) return html + `<div class="empty">مفيش عملاء.</div>`;
+  let html = `<div class="toolbar"><div class="searchBox">${ic("search")}<input class="search" id="search" placeholder="دوّر باسم أو رقم" value="${esc(search)}"></div></div>`;
+  if (!list.length) return html + `<div class="empty">${ic("search")}مفيش عملاء.</div>`;
   for (const c of list) {
     const pkg = PACKAGES[c.pkg];
     const its = itemsOf(c);
@@ -236,15 +237,16 @@ function viewClients() {
     const next = its.find(i => !i.done && i.due >= now);
     const lateN = its.filter(i => !i.done && i.due < now).length;
     const pct = Math.min(100, Math.max(0, Math.round((day / pkg.days) * 100)));
-    const status = c.status === "paused" ? "⏸️ متوقف" : finished ? "✅ خلّص الباقة" : notStarted ? `⏳ هيبدأ ${fmtDate(parseDate(c.start))}` : `اليوم ${day} من ${pkg.days}`;
+    const status = c.status === "paused" ? "متوقف" : finished ? "خلّص الباقة" : notStarted ? `هيبدأ ${fmtDate(parseDate(c.start))}` : `اليوم ${day} من ${pkg.days}`;
     html += `
     <div class="client">
       <div class="top">
-        <div>
-          <div class="name" style="font-weight:700">${esc(c.name)} <span class="tag">${pkg.short}</span></div>
-          <div class="meta" style="color:var(--muted);font-size:13px;margin-top:3px">${status} · ${esc(c.phone)}</div>
+        <div class="avatar">${initial(c.name)}</div>
+        <div class="info">
+          <div class="name">${esc(c.name)} <span class="tag">${pkg.short}</span></div>
+          <div class="meta">${status} · <span dir="ltr">${esc(c.phone)}</span></div>
         </div>
-        <a class="btn wa" href="https://wa.me/${waPhone(c.phone)}" target="_blank" rel="noopener">💬</a>
+        <a class="btn wa" href="https://wa.me/${waPhone(c.phone)}" target="_blank" rel="noopener" title="ابعت واتساب">${ic("chat")}</a>
       </div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="meta" style="color:var(--muted);font-size:13px">
@@ -252,15 +254,15 @@ function viewClients() {
         ${lateN ? ` · <b style="color:var(--red)">${lateN} متأخرة</b>` : ""}
         ${next ? `<br>الجاية: ${fmtDate(next.due)} الساعة ${fmtTime(next.time)}` : ""}
       </div>
-      ${c.notes ? `<div class="hint" style="margin-top:6px">📝 ${esc(c.notes)}</div>` : ""}
+      ${c.notes ? `<div class="hint" style="margin-top:6px;display:flex;gap:6px">${ic("note")}<span>${esc(c.notes)}</span></div>` : ""}
       <div class="toolbar">
-        <button class="ghost" data-sched="${c.id}">📋 الجدول</button>
-        <button class="ghost" data-edit="${c.id}">✏️ تعديل</button>
-        <button class="ghost" data-pause="${c.id}">${c.status === "paused" ? "▶️ كمّل" : "⏸️ وقّف"}</button>
-        <button class="danger" data-del="${c.id}">🗑️ مسح</button>
+        <button class="ghost" data-sched="${c.id}">${ic("list")} الجدول</button>
+        <button class="ghost" data-edit="${c.id}">${ic("edit")} تعديل</button>
+        <button class="ghost" data-pause="${c.id}">${c.status === "paused" ? `${ic("play")} كمّل` : `${ic("pause")} وقّف`}</button>
+        <button class="danger" data-del="${c.id}">${ic("trash")} مسح</button>
       </div>
       <div class="sched" id="sched-${c.id}">
-        ${its.map(i => `<div class="${i.done ? "d" : i.due < now ? "l" : ""}"><span>يوم ${i.day} · ${fmtDate(i.due)} · ${fmtTime(i.time)}</span><span>${i.done ? "✓ " : ""}${esc(i.label)}</span></div>`).join("")}
+        ${its.map(i => `<div class="${i.done ? "d" : i.due < now ? "l" : ""}"><span>يوم ${i.day} · ${fmtDate(i.due)} · ${fmtTime(i.time)}</span><span>${i.done ? ic("check") + " " : ""}${esc(i.label)}</span></div>`).join("")}
       </div>
     </div>`;
   }
@@ -271,7 +273,7 @@ function viewAdd() {
   const c = editingId ? clients.find(x => x.id === editingId) : null;
   const pkgSel = c?.pkg || "prime1";
   return `
-  <h2>${c ? "✏️ تعديل عميل" : "➕ تسجيل عميل جديد"}</h2>
+  <h2>${c ? `${ic("edit")} تعديل عميل` : `${ic("userPlus")} تسجيل عميل جديد`}</h2>
   <form id="form">
     <div class="row"><label>اسم العميل</label><input name="name" required value="${esc(c?.name)}" placeholder="مثلاً: أحمد محمد"></div>
     <div class="row"><label>رقم الواتساب</label><input name="phone" required inputmode="tel" value="${esc(c?.phone)}" placeholder="01xxxxxxxxx"></div>
@@ -285,7 +287,7 @@ function viewAdd() {
     <div class="row"><label>يوم البداية (اليوم 1)</label><input type="date" name="start" required value="${c?.start || todayStr()}"></div>
     <div class="row"><label>ملاحظات (اختياري)</label><textarea name="notes" rows="2" placeholder="هدفه، إصابات، أي حاجة">${esc(c?.notes)}</textarea></div>
     <div class="toolbar">
-      <button class="primary" type="submit">${c ? "💾 احفظ التعديل" : "✅ سجّل العميل"}</button>
+      <button class="primary" type="submit">${c ? `${ic("save")} احفظ التعديل` : `${ic("check")} سجّل العميل`}</button>
       ${c ? `<button class="ghost" type="button" data-cancel>إلغاء</button>` : ""}
     </div>
     <p class="hint">مواعيد المتابعة هتتحسب لوحدها من يوم البداية على حسب الباقة.</p>
@@ -294,32 +296,32 @@ function viewAdd() {
 
 function viewSettings() {
   return `
-  <h2>🔔 التنبيهات</h2>
+  <h2>${ic("bell")} التنبيهات</h2>
   <p class="hint">التنبيهات بتيجيلك على <b>Telegram</b> حتى لو الأبلكيشن مقفول:<br>
-  • في ميعاد المتابعة · وبعده بساعة · وبعده بساعتين، لو ما علّمتش ✓<br>
+  • في ميعاد المتابعة · وبعده بساعة · وبعده بساعتين، لو ما علّمتش «تمّت»<br>
   • وكل يوم الساعة 9 الصبح بيجيلك ملخص بمتابعات اليوم.</p>
 
-  <h2>💬 رسالة الواتساب الجاهزة</h2>
+  <h2>${ic("chat")} رسالة الواتساب الجاهزة</h2>
   <p class="hint">استخدم {name} للاسم، و {day} لرقم اليوم، و {label} لنوع المتابعة.</p>
   <div class="row"><label>رسالة المتابعة العادية</label><textarea id="msgDaily" rows="4">${esc(settings.msgDaily)}</textarea></div>
   <div class="row"><label>رسالة التقرير / المراجعة النهائية</label><textarea id="msgSpecial" rows="4">${esc(settings.msgSpecial)}</textarea></div>
-  <button class="primary" id="saveMsgs">💾 احفظ الرسايل</button>
+  <button class="primary" id="saveMsgs">${ic("save")} احفظ الرسايل</button>
 
-  <h2>💾 نسخة احتياطية</h2>
+  <h2>${ic("save")} نسخة احتياطية</h2>
   <p class="hint">البيانات متخزنة على Supabase. نزّل نسخة على جهازك كل فترة للاحتياط.</p>
   <div class="toolbar">
-    <button class="ghost" id="export">⬇️ نزّل نسخة</button>
-    <label class="btn ghost" style="margin:0">⬆️ ضيف من نسخة<input type="file" id="import" accept=".json" hidden></label>
+    <button class="ghost" id="export">${ic("download")} نزّل نسخة</button>
+    <label class="btn ghost" style="margin:0">${ic("upload")} ضيف من نسخة<input type="file" id="import" accept=".json" hidden></label>
   </div>
 
-  <h2>👤 الحساب</h2>
+  <h2>${ic("user")} الحساب</h2>
   <p class="hint">${esc(session?.user?.email)}</p>
-  <button class="danger" id="logout">🚪 تسجيل خروج</button>`;
+  <button class="danger" id="logout">${ic("logout")} تسجيل خروج</button>`;
 }
 
 function viewLogin() {
   return `
-  <h2>🔐 تسجيل الدخول</h2>
+  <h2>${ic("lock")} تسجيل الدخول</h2>
   <form id="login">
     <div class="row"><label>الإيميل</label><input name="email" type="email" required autocomplete="username"></div>
     <div class="row"><label>الباسورد</label><input name="password" type="password" required autocomplete="current-password"></div>
@@ -336,7 +338,7 @@ function render() {
     return;
   }
   nav.style.display = "";
-  if (loading) { document.getElementById("view").innerHTML = `<div class="empty">⏳ بيحمّل...</div>`; return; }
+  if (loading) { document.getElementById("view").innerHTML = `<div class="empty">${ic("hourglass")}بيحمّل...</div>`; return; }
   renderStats();
   const v = { today: viewToday, upcoming: viewUpcoming, clients: viewClients, add: viewAdd, settings: viewSettings }[tab]();
   document.getElementById("view").innerHTML = v;

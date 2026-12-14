@@ -1,6 +1,6 @@
 // يخلّي الأبلكيشن يفتح حتى من غير نت
-const CACHE = "rx-followup-v2";
-const FILES = ["./", "./index.html", "./app.js", "./schedules.js", "./config.js", "./manifest.json", "./icon.svg"];
+const CACHE = "rx-followup-v3";
+const FILES = ["./", "./index.html", "./app.js", "./icons.js", "./schedules.js", "./config.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
