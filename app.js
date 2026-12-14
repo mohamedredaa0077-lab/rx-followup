@@ -44,7 +44,7 @@ function checkinRows(c) {
 }
 
 function clientRow(fd) {
-  return { name: fd.name.trim(), phone: fd.phone.trim(), pkg: fd.pkg, start_date: fd.start, notes: fd.notes?.trim() || null };
+  return { name: fd.name.trim(), phone: cleanPhone(fd.phone), pkg: fd.pkg, start_date: fd.start, notes: fd.notes?.trim() || null };
 }
 
 async function dbAdd(fd, extra = {}) {
@@ -121,8 +121,16 @@ function lateText(due) {
 }
 
 // ---------- واتساب ----------
+// ينضّف الرقم الملصوق: يحوّل الأرقام العربي (٠١٢) لإنجليزي، ويشيل المسافات والعلامات المخفية
+function cleanPhone(p) {
+  const s = String(p || "")
+    .replace(/[\u0660-\u0669]/g, ch => ch.charCodeAt(0) - 0x0660)
+    .replace(/[\u06F0-\u06F9]/g, ch => ch.charCodeAt(0) - 0x06F0)
+    .replace(/[^\d+]/g, "");
+  return (s.startsWith("+") ? "+" : "") + s.replace(/\+/g, "");
+}
 function waPhone(p) {
-  let d = (p || "").replace(/\D/g, "");
+  let d = cleanPhone(p).replace(/\D/g, "");
   if (d.startsWith("00")) d = d.slice(2);
   if (d.startsWith("0")) d = "20" + d.slice(1);
   return d;
@@ -278,7 +286,7 @@ function viewAdd() {
   <h2>${c ? `${ic("edit")} تعديل عميل` : `${ic("userPlus")} تسجيل عميل جديد`}</h2>
   <form id="form">
     <div class="row"><label>اسم العميل</label><input name="name" required value="${esc(c?.name)}" placeholder="مثلاً: أحمد محمد"></div>
-    <div class="row"><label>رقم الواتساب</label><input name="phone" required inputmode="tel" value="${esc(c?.phone)}" placeholder="01xxxxxxxxx"></div>
+    <div class="row"><label>رقم الواتساب</label><input name="phone" required inputmode="tel" dir="ltr" style="text-align:right" value="${esc(c?.phone)}" placeholder="01xxxxxxxxx"></div>
     <div class="row"><label>الباقة</label>
       <div class="pkgs">
         ${Object.entries(PACKAGES).map(([k, p]) => `
@@ -348,6 +356,12 @@ function render() {
   const s = document.getElementById("search");
   if (s) { s.oninput = e => { search = e.target.value; const pos = e.target.selectionStart; render(); const n = document.getElementById("search"); n.focus(); n.setSelectionRange(pos, pos); }; }
 }
+
+document.addEventListener("input", e => {
+  if (e.target.name !== "phone") return;
+  const v = cleanPhone(e.target.value);
+  if (v !== e.target.value) e.target.value = v;
+});
 
 function go(t) { tab = t; if (t !== "add") editingId = null; render(); window.scrollTo(0, 0); }
 
