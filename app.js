@@ -22,7 +22,7 @@ function load(k, def) { try { return JSON.parse(localStorage.getItem(k)) ?? def;
 function save() { render(); }
 
 // ---------- قاعدة البيانات ----------
-async function loadAll() {
+async function loadAll(quiet = false) {
   const { data: cs, error } = await sb.from("clients").select("*").order("created_at");
   if (error) { console.error(error); toast("⚠️ مشكلة في التحميل، اتأكد من النت"); return; }
   const { data: ds, error: e2 } = await sb.from("checkins").select("client_id,key,done_at").not("done_at", "is", null);
@@ -31,6 +31,8 @@ async function loadAll() {
   (ds || []).forEach(d => { (map[d.client_id] ||= {})[d.key] = Date.parse(d.done_at); });
   clients = cs.map(c => ({ ...c, start: c.start_date, created: Date.parse(c.created_at), done: map[c.id] || {} }));
   loading = false;
+  // التحديث التلقائي ميرسمش الصفحة من الأول وانت بتكتب في فورم (عميل جديد / الإعدادات)
+  if (quiet && (tab === "add" || tab === "settings")) { renderStats(); return; }
   render();
 }
 
@@ -427,8 +429,8 @@ document.getElementById("view").addEventListener("submit", e => {
 
 // ---------- المزامنة ----------
 // كل دقيقة، ولما ترجع للأبلكيشن، يجيب آخر حاجة (علشان اللي عملته على الموبايل يبان على الكمبيوتر)
-setInterval(() => { if (session && document.visibilityState === "visible") loadAll(); }, 60000);
-document.addEventListener("visibilitychange", () => { if (session && document.visibilityState === "visible") loadAll(); });
+setInterval(() => { if (session && document.visibilityState === "visible") loadAll(true); }, 60000);
+document.addEventListener("visibilitychange", () => { if (session && document.visibilityState === "visible") loadAll(true); });
 
 sb.auth.onAuthStateChange((_ev, s) => {
   const was = !!session;
