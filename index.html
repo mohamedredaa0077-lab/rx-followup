@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RX متابعة العملاء</title>
+<meta name="theme-color" content="#141210">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --bg:#0f0e0c; --card:#1a1815; --card2:#221f1a; --line:#3a3226;
+    --gold:#d4a94f; --gold2:#f0c86a; --text:#f3efe6; --muted:#a39a88;
+    --red:#e5534b; --green:#3fb950; --blue:#4c8dff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;font-size:16px}
+  body{padding-bottom:84px}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#14120f,#14120fee);
+    border-bottom:1px solid var(--line);padding:14px 16px 10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand small{color:var(--gold);letter-spacing:3px;font-size:11px;font-weight:700}
+  .brand h1{margin:0;font-size:20px}
+  .brand h1 span{color:var(--gold)}
+  .stats{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--muted)}
+  .stat b{color:var(--text);font-size:16px;margin-inline-start:4px}
+  .stat.red b{color:var(--red)} .stat.gold b{color:var(--gold)}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  h2{font-size:15px;color:var(--gold);margin:18px 4px 8px;letter-spacing:.5px}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;border:1px dashed var(--line);border-radius:14px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;
+    display:flex;gap:10px;align-items:center}
+  .item.late{border-color:var(--red);background:#2a1716}
+  .item.done{opacity:.55}
+  .time{min-width:62px;text-align:center;font-weight:800;font-size:17px;color:var(--gold)}
+  .time small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .late .time{color:var(--red)}
+  .info{flex:1;min-width:0}
+  .info .name{font-weight:700;font-size:16px}
+  .info .meta{color:var(--muted);font-size:13px;margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--card2);color:var(--gold);border:1px solid var(--line);margin-inline-start:4px}
+  .tag.special{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+  .actions{display:flex;gap:6px}
+  button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:700;font-size:14px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+  .wa{background:#1f8f4e;color:#fff}
+  .ok{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  .ok.on{background:var(--green);color:#06140a;border-color:var(--green)}
+  .primary{background:var(--gold);color:#1a1405}
+  .ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .danger{background:transparent;color:var(--red);border:1px solid #5a2a27}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#14120f;border-top:1px solid var(--line);
+    display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
+  nav button{background:none;color:var(--muted);flex-direction:column;font-size:12px;padding:4px 8px;gap:2px}
+  nav button .ic{font-size:20px}
+  nav button.active{color:var(--gold)}
+  form .row{margin-bottom:12px}
+  label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+  input,select,textarea{width:100%;font:inherit;background:var(--card);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:11px}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:transparent}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pkgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pkg{border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;background:var(--card)}
+  .pkg.sel{border-color:var(--gold);background:#2a2414}
+  .pkg b{display:block} .pkg span{color:var(--muted);font-size:12px}
+  .client{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .client .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .bar{height:6px;background:var(--card2);border-radius:4px;margin:10px 0 6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--gold)}
+  .sched{margin-top:10px;display:none;max-height:320px;overflow:auto;border-top:1px solid var(--line);padding-top:8px}
+  .sched.open{display:block}
+  .sched div{display:flex;justify-content:space-between;font-size:13px;padding:5px 2px;border-bottom:1px dashed #2c271f;color:var(--muted)}
+  .sched div.d{color:var(--green)} .sched div.l{color:var(--red)}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .search{flex:1}
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--gold);color:#1a1405;
+    padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:9}
+  .hint{color:var(--muted);font-size:13px;line-height:1.7}
+  .daysep{color:var(--muted);font-size:13px;margin:14px 4px 6px}
+  @media (min-width:700px){ body{padding-bottom:20px} nav{position:sticky;top:0;bottom:auto;max-width:760px;margin:0 auto;border:1px solid var(--line);border-radius:14px;margin-top:10px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div>
+      <small>RX ONLINE COACHING</small>
+      <h1>متابعة <span>العملاء</span></h1>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main id="view"></main>
+
+<nav id="nav">
+  <button data-tab="today" class="active"><span class="ic">📅</span>النهارده</button>
+  <button data-tab="upcoming"><span class="ic">⏭️</span>الجاي</button>
+  <button data-tab="clients"><span class="ic">👥</span>العملاء</button>
+  <button data-tab="add"><span class="ic">➕</span>عميل جديد</button>
+  <button data-tab="settings"><span class="ic">⚙️</span>إعدادات</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="schedules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
