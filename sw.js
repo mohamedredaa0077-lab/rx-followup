@@ -1,5 +1,5 @@
 // يخلّي الأبلكيشن يفتح حتى من غير نت
-const CACHE = "rx-followup-v5";
+const CACHE = "rx-followup-v6";
 const FILES = ["./", "./index.html", "./app.js", "./icons.js", "./schedules.js", "./config.js", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {

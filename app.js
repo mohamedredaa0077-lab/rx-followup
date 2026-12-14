@@ -66,6 +66,14 @@ async function dbEdit(id, fd) {
   if (e3) throw e3;
 }
 
+// يعلّم كل المتابعات اللي ميعادها فات إنها اتعملت ✓
+async function dbMarkPast(clientId) {
+  const now = new Date().toISOString();
+  const { error } = await sb.from("checkins").update({ done_at: now })
+    .eq("client_id", clientId).is("done_at", null).lt("due_at", now);
+  if (error) throw error;
+}
+
 async function run(fn, okMsg) {
   try { await fn(); if (okMsg) toast(okMsg); }
   catch (err) { console.error(err); toast("⚠️ ما اتحفظش، جرّب تاني"); }
@@ -437,8 +445,11 @@ document.getElementById("view").addEventListener("submit", e => {
   }
   const id = editingId;
   editingId = null; tab = "clients";
-  if (id) run(() => dbEdit(id, fd), "اتعدّل ✅");
-  else run(() => dbAdd(fd), `اتسجّل ${fd.name} ✅`);
+  // لو تاريخ البداية قديم: نسأل هل المتابعات اللي فاتت اتعملت
+  const markPast = fd.start < todayStr() &&
+    confirm(`تاريخ البداية قديم، يعني فيه متابعات ميعادها فات.\n\nانت تابعت ${fd.name.trim()} في الأيام اللي فاتت؟\n\n«OK» = علّمها كلها ✓\n«Cancel» = سيبها متأخرة`);
+  if (id) run(async () => { await dbEdit(id, fd); if (markPast) await dbMarkPast(id); }, "اتعدّل ✅");
+  else run(async () => { const c = await dbAdd(fd); if (markPast) await dbMarkPast(c.id); }, `اتسجّل ${fd.name} ✅`);
 });
 
 // ---------- المزامنة ----------
